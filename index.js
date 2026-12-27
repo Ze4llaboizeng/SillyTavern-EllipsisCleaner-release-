@@ -60,7 +60,7 @@
             label: 'Remove ALL Dots (.)',
             icon: 'fa-solid fa-ellipsis',
             inPopup: false,
-            warning: 'Warning: Will remove ALL periods including sentence endings!'
+            warning: 'Removes periods including sentence endings, except between digits.'
         },
         {
             key: 'treatTwoDots',
@@ -172,10 +172,15 @@
                 ? settings.customText : '';
             const patternKey = JSON.stringify([settings.removeAllDots, settings.treatTwoDots, customText]);
             if (patternKey !== this._patternKey) {
-                const literals = [...new Set(customText.split(/\r?\n/).map(line => line.trim()).filter(Boolean))]
+                const entries = new Set(customText.split(/\r?\n/).map(line => line.trim()).filter(Boolean));
+                // Route a custom single dot through the same decimal protection.
+                const customDot = entries.delete('.');
+                const literals = [...entries]
                     .sort((a, b) => b.length - a.length)
                     .map(value => value.replace(/[.*+?^$()|[\]{}\\]/g, '\\$&'));
-                const dots = settings.removeAllDots ? '\\.+' : settings.treatTwoDots ? '\\.{2,}' : '\\.{3,}';
+                const dots = settings.removeAllDots || customDot
+                    ? String.raw`(?!(?<=[0-9๐-๙])\.[0-9๐-๙])\.+`
+                    : settings.treatTwoDots ? '\\.{2,}' : '\\.{3,}';
                 const pattern = '(?:' + [...literals, dots, '…'].join('|') + ')';
                 this._patterns = {
                     before: new RegExp('(?<=[*"\\\'])' + pattern + '[ \\t]*', 'g'),

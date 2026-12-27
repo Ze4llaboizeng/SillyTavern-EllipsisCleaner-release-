@@ -13,6 +13,15 @@ assert.deepEqual(clean('Version 1.2.3... done'), { text: 'Version 1.2.3 done', r
 assert.deepEqual(clean('Wait.. now'), { text: 'Wait.. now', removed: 0 });
 assert.deepEqual(clean('Wait.. now', { treatTwoDots: true }), { text: 'Wait now', removed: 1 });
 
+for (const preserveSpace of [true, false]) {
+    const options = { removeAllDots: true, preserveSpace };
+    assert.deepEqual(clean('ราคา 1.85 ล้าน', options), { text: 'ราคา 1.85 ล้าน', removed: 0 });
+    assert.deepEqual(clean('**๑.๘๕...** หรือ 1,234.50.', options),
+        { text: '**๑.๘๕** หรือ 1,234.50', removed: 2 });
+}
+assert.deepEqual(clean('1.85...2.50', { removeAllDots: true }), { text: '1.85 2.50', removed: 1 });
+assert.deepEqual(clean('1.85 ล้าน.', { customText: '.' }), { text: '1.85 ล้าน', removed: 1 });
+
 assert.deepEqual(
     clean('<think>Keep...</think> Remove...', { protectCode: false }),
     { text: '<think>Keep...</think> Remove', removed: 1 },
